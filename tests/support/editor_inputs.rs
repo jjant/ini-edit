@@ -548,21 +548,16 @@ fn rewrite(
         None if value.is_empty() && !preserve => {}
         None => content.push_str(&parts.trailing),
     }
-    let terminator = parts.terminator.map(|terminator| {
-        if content.ends_with('\r') && terminator == "\n" {
-            "\r\n".to_owned()
-        } else {
-            terminator
-        }
-    });
+    let original = parts.terminator.as_deref();
     let mut texts = Vec::new();
     if let Some(comment) = moved {
-        texts.push(format!(
-            "{comment}{}",
-            terminator.as_deref().unwrap_or(ending)
-        ));
+        texts.push(format!("{comment}{}", original.unwrap_or(ending)));
     }
-    texts.push(format!("{content}{}", terminator.unwrap_or_default()));
+    if content.ends_with('\r') && original == Some("\n") {
+        content.push('\r');
+    }
+    content.push_str(original.unwrap_or_default());
+    texts.push(content);
     texts
 }
 
