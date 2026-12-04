@@ -43,22 +43,46 @@ macro_rules! ast_node {
     };
 }
 
-ast_node!(/// The root of an INI file.
-    File, ROOT);
-ast_node!(/// A `[name]` section with its entries.
-    Section, SECTION);
-ast_node!(/// The `[name]` header of a section.
-    SectionHeader, SECTION_HEADER);
-ast_node!(/// A key-value entry.
-    Entry, ENTRY);
-ast_node!(/// The key portion of an entry.
-    Key, KEY);
-ast_node!(/// The value portion of an entry.
-    Value, VALUE);
-ast_node!(/// A full-line comment with its terminating newline.
-    CommentLine, COMMENT_LINE);
-ast_node!(/// A blank line (whitespace and/or a newline).
-    BlankLine, BLANK_LINE);
+ast_node!(
+    /// The root of an INI file.
+    File,
+    ROOT
+);
+ast_node!(
+    /// A `[name]` section with its entries.
+    Section,
+    SECTION
+);
+ast_node!(
+    /// The `[name]` header of a section.
+    SectionHeader,
+    SECTION_HEADER
+);
+ast_node!(
+    /// A key-value entry.
+    Entry,
+    ENTRY
+);
+ast_node!(
+    /// The key portion of an entry.
+    Key,
+    KEY
+);
+ast_node!(
+    /// The value portion of an entry.
+    Value,
+    VALUE
+);
+ast_node!(
+    /// A full-line comment with its terminating newline.
+    CommentLine,
+    COMMENT_LINE
+);
+ast_node!(
+    /// A blank line (whitespace and/or a newline).
+    BlankLine,
+    BLANK_LINE
+);
 
 impl File {
     /// Entries before any `[section]` header.
