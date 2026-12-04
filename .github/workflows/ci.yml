@@ -277,6 +277,7 @@ jobs:
         # test). The job's other steps take about six minutes on CI, so the
         # job fits its 15 minutes even on a runner three times as slow.
         run: |
+          export INI_EDIT_SWARM_SEED="${GITHUB_SHA:0:16}"
           cargo test --locked --profile release-checked --test fuzz_regressions \
             -- --ignored
       - name: Build isolated scaling probe

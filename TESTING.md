@@ -259,6 +259,20 @@ developer machine on 2026-10-23, they took 19, 9, 128, 17, and 0.6 seconds. On
 four test threads, `--test fuzz_regressions -- --ignored` therefore takes about
 as long as the three-piece products. Run them before changing the editor.
 
+The extended job also runs a [TigerBeetle-style swarm][swarm]. Each of 256 documents draws four
+edit operations with replacement and uses that mix for 48 steps. This exercises repeated edits
+and histories in which some operations never occur. Choosing a target can still create a section.
+CI starts the run with the first 16 hex digits of the tested commit. On a failure the test prints
+the seed of the individual document. At the same commit, use that seed to run the failing walk
+first. Without the variable, the swarm starts at zero.
+
+```sh
+INI_EDIT_SWARM_SEED=0123456789abcdef cargo test --locked --profile release-checked \
+  --test fuzz_regressions editor_swarm -- --ignored --exact
+```
+
+[swarm]: https://github.com/tigerbeetle/tigerbeetle/blob/main/src/stdx/testing/fuzz.zig
+
 The corruption test runs as eight tests, `corruption::shard_0` through
 `corruption::shard_7`. Each one corrupts every eighth line of every fixture, so
 the shards cost about the same and the test harness runs them in parallel. With
