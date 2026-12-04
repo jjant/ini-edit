@@ -165,6 +165,8 @@ impl EntryEditor<'_> {
     ///   comment stays after the value. Both forms keep every byte of the comment.
     /// - The line keeps its terminator; an LF terminator after a value ending in CR becomes CRLF,
     ///   so the two stay separate line breaks. An unterminated last line stays unterminated.
+    ///   A moved comment takes the entry's original terminator or, for an unterminated entry,
+    ///   the document's line ending.
     ///
     /// # Errors
     ///
@@ -387,7 +389,7 @@ fn rewrite<'a>(
         ));
     }
     Rewrite {
-        moved: moved.map(|comment| [comment, terminator.unwrap_or(ending)]),
+        moved: moved.map(|comment| [comment, old_terminator.unwrap_or(ending)]),
         entry,
     }
 }

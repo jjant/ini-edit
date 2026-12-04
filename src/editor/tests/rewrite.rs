@@ -109,6 +109,21 @@ fn a_moved_comment_takes_the_entry_s_terminator_or_the_line_ending() {
 }
 
 #[test]
+fn direct_and_two_step_assignments_preserve_the_moved_comments_line_ending() {
+    let policy = SeparatorSpacing::Preserve;
+    let value = "one\\\r";
+    for (terminator, entry_terminator) in [("\n", "\r\n"), ("\r\n", "\r\n"), ("\r", "\r")] {
+        let source = format!("[s]\r\nk=v ; note{terminator}next=1\n");
+        let direct = assigned(&source, true, &policy, value);
+        let moved = assigned(&source, true, &policy, "");
+        let in_two_steps = assigned(&moved, true, &policy, value);
+        let expected = format!("[s]\r\n ; note{terminator}k={value}{entry_terminator}next=1\n");
+        assert_eq!(in_two_steps, expected);
+        assert_eq!(direct, in_two_steps, "entry terminator {terminator:?}");
+    }
+}
+
+#[test]
 fn a_bare_key_keeps_its_inline_comment() {
     for (policy, separator) in all_spacings().into_iter().zip([" = ", "=", "\t=  "]) {
         for comment in [" ; note", "\t#", " \t ; λ"] {
