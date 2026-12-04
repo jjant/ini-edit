@@ -197,6 +197,31 @@ fn removing_more_than_the_document_is_a_programmer_error() {
 }
 
 #[test]
+#[cfg(target_pointer_width = "32")]
+fn an_entry_longer_than_a_string_is_refused_on_32_bit_targets() {
+    // One string is both key and value: no `String` can hold the line, so rendering it before
+    // the size check would panic instead of refusing the edit.
+    let half = "k".repeat(1 << 30);
+    let mut editor = open("[s]\n");
+    let len = "[s]\n".len() + half.len() + " = ".len() + half.len() + "\n".len();
+    let too_large = Err(EditError::DocumentTooLarge { len, max: LEN_MAX });
+    assert_eq!(
+        in_section(&mut editor, "s", |section| section
+            .append_entry(&half, &half)),
+        too_large
+    );
+    assert_eq!(
+        in_section(&mut editor, "s", |section| section.set(&half, &half)),
+        too_large
+    );
+    assert_eq!(
+        in_section(&mut editor, "s", |section| section
+            .insert_entry(0, &half, &half)),
+        too_large
+    );
+}
+
+#[test]
 fn a_corrupted_tree_disagrees_with_its_reparse() {
     let mut editor = open("[s]\nk=v\n");
     assert!(editor.agrees_with_reparse());

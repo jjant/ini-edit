@@ -1068,13 +1068,21 @@ fn token_texts(node: &SyntaxNode) -> Vec<(SyntaxKind, String)> {
 }
 
 /// The last character of a line's content given as pieces, or `None` for an empty line.
+///
+/// It reads the pieces in place. It runs before the size check, on lines that the check may
+/// refuse, and the pieces of such a line need not fit one `String`: on 32-bit targets, a key and
+/// a value can together be longer than `isize::MAX`.
 pub(super) fn content_end(pieces: &[&str]) -> Option<char> {
     let end = pieces
         .iter()
         .rev()
         .find_map(|piece| piece.chars().next_back());
-    // Paired: the last character of the pieces is the last character of their concatenation.
-    assert_eq!(end, pieces.concat().chars().next_back());
+    // Paired: the last character of the pieces is the last character of the text they make,
+    // read as one sequence of characters from its end.
+    assert_eq!(
+        end,
+        pieces.iter().flat_map(|piece| piece.chars()).next_back()
+    );
     end
 }
 
