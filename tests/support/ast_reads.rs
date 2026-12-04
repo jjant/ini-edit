@@ -25,7 +25,7 @@ pub(crate) fn check(root: &SyntaxNode) {
         } else if let Some(value) = Value::cast(node.clone()) {
             same_token(value.token(), children.token(SyntaxKind::VALUE_TEXT));
             assert_eq!(value.text(), children.text(SyntaxKind::VALUE_TEXT));
-        } else if let Some(comment) = CommentLine::cast(node.clone()) {
+        } else if let Some(comment) = CommentLine::cast(node) {
             same_token(comment.token(), children.token(SyntaxKind::COMMENT));
             assert_eq!(comment.text(), children.text(SyntaxKind::COMMENT));
         }

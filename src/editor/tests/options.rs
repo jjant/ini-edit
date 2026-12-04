@@ -142,7 +142,7 @@ fn error_texts() -> [(EditError, &'static str); 11] {
 fn every_error_states_its_rule() {
     for (error, text) in error_texts() {
         assert_eq!(error.to_string(), text);
-        let boxed: Box<dyn std::error::Error> = Box::new(error.clone());
+        let boxed: Box<dyn std::error::Error> = Box::new(error);
         assert_eq!(boxed.to_string(), text);
     }
 }
