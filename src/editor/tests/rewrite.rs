@@ -126,6 +126,40 @@ fn a_bare_key_keeps_its_inline_comment() {
 }
 
 #[test]
+fn assigning_a_value_moves_a_comment_that_would_continue_the_entry() {
+    for (source, expected) in [
+        // A bare key's comment reads literally even when another entry follows.
+        (
+            "flag\t# path\\\r\nnext=2\r\n",
+            "\t# path\\\r\nflag = on\r\nnext=2\r\n",
+        ),
+        (
+            "flag ; path\\ \t\nnext=2\n",
+            " ; path\\ \t\nflag = on\nnext=2\n",
+        ),
+        // At EOF the comment still reads inline, but would take the next appended entry.
+        ("flag:old ; path\\", " ; path\\\nflag:on"),
+    ] {
+        let mut editor = open_with(
+            source,
+            &options(true, true),
+            &spacing(SeparatorSpacing::Preserve),
+        );
+        in_preamble(&mut editor, |preamble| {
+            let mut entry = preamble.entry("flag").unwrap();
+            entry.set_value("on")?;
+            assert_eq!(entry.body_line(), 1);
+            assert_eq!(entry.value().as_deref(), Some("on"));
+            assert_eq!(entry.inline_comment(), None);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(editor.finish(), expected);
+        in_preamble(&mut editor, |preamble| preamble.append_entry("added", "3")).unwrap();
+    }
+}
+
+#[test]
 fn a_value_ending_in_cr_keeps_its_own_line_break() {
     let value = "one \\\r";
     // T1: an LF terminator after the CR becomes CRLF; other terminators stay.

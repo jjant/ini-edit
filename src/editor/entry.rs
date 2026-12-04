@@ -159,9 +159,10 @@ impl EntryEditor<'_> {
     /// - Spaces and tabs after the old value stay, except when the new value is empty under
     ///   `Compact` or `Exact`, where they would widen the gap the policy sets. Under `Preserve`
     ///   they join the gap.
-    /// - An inline comment stays after the value when the value's last line is not empty.
-    ///   Otherwise a reader would take its marker as value text, so the comment moves to a line
-    ///   of its own directly above the entry, keeping every byte.
+    /// - An inline comment moves to a line of its own directly above the entry when the value's
+    ///   last line is empty or the comment ends in a continuation backslash. This keeps the
+    ///   reader from taking the comment or the following line as value text. Otherwise the
+    ///   comment stays after the value. Both forms keep every byte of the comment.
     /// - The line keeps its terminator; an LF terminator after a value ending in CR becomes CRLF,
     ///   so the two stay separate line breaks. An unterminated last line stays unterminated.
     ///
@@ -347,11 +348,14 @@ fn rewrite<'a>(
     ending: &'static str,
 ) -> Rewrite<'a> {
     assert!(LINE_BREAKS.contains(&ending));
-    // An inline comment can follow only a value whose last line has text.
-    let keep = !fragment::final_line(value).is_empty();
     let (tail, moved) = match parts.comment.as_deref() {
-        Some(comment) if keep => (comment, None),
-        Some(comment) => ("", Some(comment)),
+        // The lexer follows a continuation before looking for a comment on the final line.
+        Some(comment)
+            if fragment::final_line(value).is_empty() || fragment::line_continues(comment) =>
+        {
+            ("", Some(comment))
+        }
+        Some(comment) => (comment, None),
         // The old trailing spacing would widen the gap that the policy sets.
         None if value.is_empty() && !matches!(spacing, SeparatorSpacing::Preserve) => ("", None),
         None => (parts.trailing.as_str(), None),
@@ -359,9 +363,6 @@ fn rewrite<'a>(
     if moved.is_some() {
         // A moved comment leaves nothing after the value.
         assert_eq!(tail, "");
-    }
-    if keep {
-        assert!(moved.is_none());
     }
     let mut entry = vec![parts.indent.as_str(), parts.key.as_str()];
     entry.extend(assigned_gap(parts, spacing));
