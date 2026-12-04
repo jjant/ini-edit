@@ -189,7 +189,8 @@ pub struct ParseError {
 impl ParseError {
     /// Compute 1-based line and column from the byte offset and source text.
     ///
-    /// Columns count characters. A leading UTF-8 BOM is not a column.
+    /// Every byte of a UTF-8 character has that character's column. A leading BOM occupies
+    /// zero columns.
     #[must_use]
     #[expect(
         clippy::missing_panics_doc,
@@ -201,7 +202,7 @@ impl ParseError {
         let mut previous_was_cr = false;
         let start = bom_len(source);
         for (index, character) in source[start..].char_indices() {
-            if start + index >= self.offset {
+            if start + index + character.len_utf8() > self.offset {
                 break;
             }
             match character {
@@ -990,6 +991,34 @@ mod tests {
         assert_eq!(line, 3);
         // The error is after "[unclosed" (9 characters), where ']' is expected.
         assert_eq!(column, 10);
+    }
+
+    #[test]
+    fn every_byte_of_a_utf8_character_has_the_same_diagnostic_column() {
+        let source = "\u{FEFF}a\r\n\té界🙂x";
+        let second = source.find('\t').unwrap();
+        for (index, (start, character)) in source[second..].char_indices().enumerate() {
+            let padding: String = source[second..second + start]
+                .chars()
+                .map(|previous| if previous == '\t' { '\t' } else { ' ' })
+                .collect();
+            for byte in 0..character.len_utf8() {
+                let error = ParseError {
+                    message: "problem".into(),
+                    offset: second + start + byte,
+                };
+                assert_eq!(
+                    error.line_col(source),
+                    (2, index + 1),
+                    "{character} byte {byte}"
+                );
+                assert!(
+                    error
+                        .display(source)
+                        .contains(&format!("\n  | {padding}^\n"))
+                );
+            }
+        }
     }
 
     #[test]

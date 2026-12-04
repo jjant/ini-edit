@@ -30,7 +30,11 @@ fn lexer_contract(source: &str) {
 fn diagnostic_contract(source: &str, offset: usize) {
     // A leading BOM marks the encoding; it is not a column of the first line.
     let text = source.strip_prefix('\u{FEFF}').unwrap_or(source);
-    let prefix = &source[..offset];
+    let mut start = offset;
+    while !source.is_char_boundary(start) {
+        start -= 1;
+    }
+    let prefix = &source[..start];
     let prefix = prefix.strip_prefix('\u{FEFF}').unwrap_or(prefix);
     let prefix = prefix.replace("\r\n", "\n").replace('\r', "\n");
     let expected = (
@@ -98,11 +102,7 @@ fn lexer_and_diagnostic_contracts() {
         "1\n2\n3\n4\n5\n6\n7\n8\n9\n\tten = 10\r\n\t[λ\r",
     ] {
         lexer_contract(source);
-        for offset in source
-            .char_indices()
-            .map(|(offset, _)| offset)
-            .chain([source.len()])
-        {
+        for offset in 0..=source.len() {
             diagnostic_contract(source, offset);
         }
     }
