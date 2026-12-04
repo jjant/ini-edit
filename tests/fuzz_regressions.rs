@@ -10,8 +10,8 @@
 //! the editor's guarantees over generated input, and the grammar oracle checks
 //! that the editor accepts exactly what its documentation says it accepts.
 //!
-//! Five extended tests are `#[ignore]`d: the reload triples, the full two- and
-//! three-piece hostile products, a 60,000-seed walk, and the grammar over
+//! Six extended tests are `#[ignore]`d: the reload triples, the full two- and
+//! three-piece hostile products, a 60,000-seed walk, a swarm, and the grammar over
 //! three pieces. CI's `extended-tests` job runs them with release speed and
 //! debug assertions, which takes about two minutes on four threads:
 //! `cargo test --profile release-checked --test fuzz_regressions -- --ignored`.
@@ -185,6 +185,24 @@ fn random_edits_keep_every_guarantee_over_many_seeds() {
     eprintln!("succeeded {succeeded}, refused {refused}, no target {missed}");
     assert!(succeeded > 0);
     assert!(refused > 0);
+}
+
+#[test]
+#[ignore = "extended; run with a commit-derived seed in the extended-tests CI job"]
+fn editor_swarm() {
+    let first = std::env::var_os("INI_EDIT_SWARM_SEED").map_or(0, |seed| {
+        let hex = seed
+            .to_str()
+            .expect("INI_EDIT_SWARM_SEED must be hexadecimal");
+        u64::from_str_radix(hex, 16).expect("INI_EDIT_SWARM_SEED must fit in 64 bits")
+    });
+    for offset in 0..256 {
+        let seed = first.wrapping_add(offset);
+        if let Err(panic) = std::panic::catch_unwind(|| editor_walk::swarm(seed, 48)) {
+            eprintln!("Replay this walk with INI_EDIT_SWARM_SEED={seed:016x}");
+            std::panic::resume_unwind(panic);
+        }
+    }
 }
 
 /// Every read through every kind of handle agrees with the file: lookups by key find the first

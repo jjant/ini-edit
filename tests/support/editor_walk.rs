@@ -126,8 +126,10 @@ fn raw_lines(random: &mut Random) -> Vec<String> {
     (0..=random.below(3)).map(|_| random.pick(&RAW)).collect()
 }
 
-fn operation(random: &mut Random) -> Operation {
-    match random.below(13) {
+const OPERATIONS: [usize; 13] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+fn operation(random: &mut Random, choices: &[usize]) -> Operation {
+    match choices[random.below(choices.len())] {
         0 => Operation::Set {
             key: random.pick(&KEYS),
             value: random.pick(&VALUES),
@@ -180,8 +182,8 @@ fn operation(random: &mut Random) -> Operation {
 
 /// The steps of one walk step: an operation on a target, which a quarter of the time is a
 /// section created first.
-fn steps(random: &mut Random) -> Vec<(Target, Operation)> {
-    let operation = operation(random);
+fn steps(random: &mut Random, choices: &[usize]) -> Vec<(Target, Operation)> {
+    let operation = operation(random, choices);
     match random.below(4) {
         0 => vec![(Target::Preamble, operation)],
         1 => vec![(Target::Name(random.pick(&NAMES)), operation)],
@@ -194,38 +196,54 @@ fn steps(random: &mut Random) -> Vec<(Target, Operation)> {
     }
 }
 
-/// Walk `seeds` random documents for `steps` random operations each, and return how many calls
-/// succeeded, were refused, or found no target.
-pub(crate) fn walk(seeds: u64, steps: usize) -> [u64; 3] {
+fn walk_document(
+    mut random: Random,
+    choices: &[usize],
+    step_count: usize,
+    outcomes: &mut [u64; 3],
+) {
     let spacings = [
         SeparatorSpacing::Preserve,
         SeparatorSpacing::Compact,
         SeparatorSpacing::exact("\t", " ").expect("spaces and tabs"),
     ];
-    let mut outcomes = [0; 3];
-    for seed in 0..seeds {
-        let mut random = Random(seed * 7919 + 17);
-        let parse_options = ParseOptions {
-            allow_no_value: random.below(2) == 0,
-            inline_comments: random.below(2) == 0,
-        };
-        let edit_options = EditOptions {
-            separator_spacing: spacings[random.below(3)].clone(),
-        };
-        let source = document(&mut random);
-        let mut editor =
-            Editor::new(&source, &parse_options, &edit_options).expect("a small source");
-        editor_ops::assert_agrees_with_reparse(&editor, &(seed, &source));
-        for _ in 0..steps {
-            for (target, operation) in self::steps(&mut random) {
-                let index = match editor_ops::step(&mut editor, &target, &operation) {
-                    Ok(Value::NoTarget | Value::NoEntry) => 2,
-                    Ok(_) => 0,
-                    Err(_) => 1,
-                };
-                outcomes[index] += 1;
-            }
+    let initial_state = random.0;
+    let parse_options = ParseOptions {
+        allow_no_value: random.below(2) == 0,
+        inline_comments: random.below(2) == 0,
+    };
+    let edit_options = EditOptions {
+        separator_spacing: spacings[random.below(3)].clone(),
+    };
+    let source = document(&mut random);
+    let mut editor = Editor::new(&source, &parse_options, &edit_options).expect("a small source");
+    editor_ops::assert_agrees_with_reparse(&editor, &(initial_state, &source));
+    for _ in 0..step_count {
+        for (target, operation) in steps(&mut random, choices) {
+            let index = match editor_ops::step(&mut editor, &target, &operation) {
+                Ok(Value::NoTarget | Value::NoEntry) => 2,
+                Ok(_) => 0,
+                Err(_) => 1,
+            };
+            outcomes[index] += 1;
         }
     }
+}
+
+/// Walk `seeds` random documents for `steps` random operations each, and return how many calls
+/// succeeded, were refused, or found no target.
+pub(crate) fn walk(seeds: u64, steps: usize) -> [u64; 3] {
+    let mut outcomes = [0; 3];
+    for seed in 0..seeds {
+        walk_document(Random(seed * 7919 + 17), &OPERATIONS, steps, &mut outcomes);
+    }
     outcomes
+}
+
+/// Choose four operations with replacement so each document exercises a different mix. Repeated
+/// choices give an operation more weight. Target selection can still create a missing section.
+pub(crate) fn swarm(seed: u64, steps: usize) {
+    let mut random = Random(seed);
+    let choices: [usize; 4] = std::array::from_fn(|_| random.below(OPERATIONS.len()));
+    walk_document(random, &choices, steps, &mut [0; 3]);
 }
