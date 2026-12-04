@@ -32,7 +32,7 @@ impl Random {
 
 /// Document lines: headers, malformed headers, entries, inline comments, bare keys, `key junk`,
 /// continuations (CR ones too), U+FEFF-leading lines, a final backslash, blanks and errors.
-const LINES: [&str; 22] = [
+const LINES: [&str; 23] = [
     "[s]",
     "[t]",
     " [s] ; c",
@@ -43,6 +43,7 @@ const LINES: [&str; 22] = [
     "dup=1",
     "dup=2",
     "flag",
+    "flag # path\\ \t",
     "k = v ; c",
     "key junk",
     "=bad",

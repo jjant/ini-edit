@@ -543,7 +543,9 @@ fn rewrite(
     let mut content = format!("{}{}{gap}{value}", parts.indent, parts.key);
     let mut moved = None;
     match parts.comment {
-        Some(comment) if !last.is_empty() => content.push_str(&comment),
+        Some(comment) if !last.is_empty() && !last_line_continues(&comment) => {
+            content.push_str(&comment);
+        }
         Some(comment) => moved = Some(comment),
         None if value.is_empty() && !preserve => {}
         None => content.push_str(&parts.trailing),
