@@ -76,6 +76,16 @@ call leaves the very same tree, not an equal copy. A successful one builds a
 new tree that shares every line and section it does not touch with the old
 one, and the tests list, for each kind of edit, which nodes it keeps.
 
+`editor::tests::size_recovery` sweeps the byte limit from the initial document's size to the
+completed document's size. It repeats each refused edit, checks the predicted byte count and tree
+identity, frees space by deleting another entry, and retries on the same editor. Each step must
+produce the handwritten bytes. This adapts SQLite's practice of varying where a failure occurs
+and TigerBeetle's check that work can finish once faults clear. [SQLite anomaly tests][anomalies]
+and [TigerBeetle simulation testing][vopr] describe these techniques.
+
+[anomalies]: https://sqlite.org/testing.html#anomaly_testing
+[vopr]: https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/internals/vopr.md
+
 ## Independent test layers
 
 - Unit tests cover internal lexer, parser, AST, and editor invariants.

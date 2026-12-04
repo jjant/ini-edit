@@ -12,5 +12,6 @@ mod regressions;
 mod removal;
 mod rewrite;
 mod sections;
+mod size_recovery;
 mod support;
 mod tree;
